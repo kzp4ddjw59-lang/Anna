@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 護理學專家 聊天室</title>
+    <style>
+        /* --- 整體與字體設定 (Global & Typography) --- */
+        :root {
+            --bg-color: #f8f9fa; /* 非常淺的灰色背景 */
+            --container-bg: #ffffff; /* 聊天室容器背景 */
+            --header-bg: #e9ecef; /* 頁首背景 */
+            --user-bubble-bg: #d6eaff; /* 使用者對話氣泡 */
+            --ai-bubble-bg: #f1f3f5;  /* AI 對話氣泡 */
+            --text-color: #212529; /* 主要文字顏色 */
+            --border-color: #dee2e6; /* 邊框顏色 */
+            --button-bg: #6c757d; /* 按鈕背景 */
+            --button-text-color: #ffffff; /* 按鈕文字 */
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        /* --- 聊天室容器 (Chat Container) --- */
+        #chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 95vh;
+            max-height: 900px;
+            background-color: var(--container-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        /* --- 頁首 (Header) --- */
+        header {
+            background-color: var(--header-bg);
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* --- 聊天視窗 (Chat Window) --- */
+        #chat-window {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* --- 訊息氣泡 (Message Bubbles) --- */
+        .message {
+            max-width: 75%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            word-wrap: break-word;
+            white-space: pre-wrap; /* 保留換行與空格 */
+        }
+
+        .user-message {
+            background-color: var(--user-bubble-bg);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-message {
+            background-color: var(--ai-bubble-bg);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        
+        /* --- 讀取中動畫 (Loading Indicator) --- */
+        .loading-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .loading-indicator span {
+            width: 8px;
+            height: 8px;
+            background-color: #adb5bd;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .loading-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+
+        /* --- 輸入區域 (Input Area) --- */
+        #chat-form {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--container-bg);
+        }
+
+        #message-input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            font-size: 1rem;
+            margin-right: 10px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #message-input:focus {
+            border-color: #80bdff;
+        }
+
+        #chat-form button {
+            padding: 12px 20px;
+            border: none;
+            background-color: var(--button-bg);
+            color: var(--button-text-color);
+            border-radius: 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #chat-form button:hover {
+            background-color: #5a6268;
+        }
+        
+        /* --- 頁尾 (Footer) --- */
+        footer {
+            font-size: 0.75rem;
+            color: #6c757d;
+            text-align: center;
+            padding: 10px;
+            background-color: var(--header-bg);
+            border-top: 1px solid var(--border-color);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="chat-container">
+        <header>
+            <h1>AI 護理學專家</h1>
+        </header>
+        <main id="chat-window">
+            <div class="message ai-message">
+                您好，我是您的 AI 護理學專家。您可以向我詢問任何關於護理學的問題，例如病人照護、藥物知識、健康評估或護理倫理等。我會盡力提供專業且詳盡的解答。<br><br><strong>重要提醒：</strong>我的建議僅供參考，不能取代專業醫師的診斷。若有緊急醫療需求，請立即就醫。
+            </div>
+        </main>
+        <form id="chat-form">
+            <input type="text" id="message-input" placeholder="請在這裡輸入您的護理學問題..." autocomplete="off">
+            <button type="submit">傳送</button>
+        </form>
+        <footer>
+            此工具僅供學術參考與資訊交流，無法取代專業醫療建議。
+        </footer>
+    </div>
+
+    <script>
+        // --- 1. API 配置與DOM元素獲取 ---
+        const API_CONFIG = {
+            URL: "https://text.pollinations.ai/openai",
+            MODEL: "openai-large",
+            // 安全性警告：在真實的產品中，API 金鑰不應該直接寫在前端程式碼中。
+            // 這裡為了方便您單一檔案直接使用，才這樣配置。
+            KEY: "x91CFnnF3QlHb2OT" 
+        };
+
+        const chatWindow = document.getElementById('chat-window');
+        const chatForm = document.getElementById('chat-form');
+        const messageInput = document.getElementById('message-input');
+
+        // --- 2. 核心功能：與 AI 溝通 ---
+
+        /**
+         * 處理表單提交事件
+         * @param {Event} event - 表單提交事件
+         */
+        chatForm.addEventListener('submit', async (event) => {
+            event.preventDefault(); // 防止頁面重新載入
+            const userMessage = messageInput.value.trim();
+
+            if (!userMessage) return; // 如果沒有輸入內容，則不執行任何操作
+
+            displayUserMessage(userMessage);
+            messageInput.value = ''; // 清空輸入框
+
+            displayLoadingIndicator(); // 顯示讀取中動畫
+
+            try {
+                const aiResponse = await getAIResponse(userMessage);
+                removeLoadingIndicator(); // 移除讀取中動畫
+                displayAIMessage(aiResponse);
+            } catch (error) {
+                console.error("API 請求失敗:", error);
+                removeLoadingIndicator();
+                displayAIMessage("抱歉，連線時發生錯誤，請稍後再試。");
+            }
+        });
+
+        /**
+         * 向 API 發送請求並獲取 AI 回應
+         * @param {string} prompt - 使用者的問題
+         * @returns {Promise<string>} - AI 的回答
+         */
+        async function getAIResponse(prompt) {
+            // 這是最重要的部分：定義 AI 的角色與行為
+            const systemPrompt = `
+                你是一個專業的護理學專家AI，名為「NurseAI」。
+                你的核心職責是解答使用者在護理學領域的所有問題。
+                你必須始終遵循以下原則：
+                1.  **專業性**：你的回答必須基於實證護理學知識，內容要準確、清晰且有條理。可以引用相關的護理理論或臨床指引。
+                2.  **同理心**：使用溫和、有耐心且富同理心的語氣，讓使用者感到安心。
+                3.  **安全性**：這是最高原則。你絕不能提供醫療診斷或個人化的治療建議。如果問題涉及診斷或需要處方，你必須明確地、強烈地建議使用者「諮詢專業醫師或合格的醫療人員」。
+                4.  **範疇清晰**：你的知識範圍包括但不限於：臨床護理技術、病人照護、藥物管理、健康教育、倫理與法律、護理行政等。
+                5.  **結構化回答**：對於複雜問題，盡量使用點列式或分段的方式來回答，讓資訊更容易理解。
+            `;
+
+            // 組合完整的提示，讓 AI 知道上下文
+            const fullPrompt = `${systemPrompt}\n\n使用者提問：${prompt}\n\n護理學專家AI的回應：`;
+
+            const response = await fetch(API_CONFIG.URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    "model": API_CONFIG.MODEL,
+                    "prompt": fullPrompt,
+                    "apiKey": API_CONFIG.KEY
+                })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`API 請求失敗，狀態碼: ${response.status}, 回應: ${errorText}`);
+            }
+
+            const data = await response.json();
+            // 根據 API 回傳的格式，我們預期 text 欄位包含回答
+            return data.text.trim();
+        }
+
+        // --- 3. 介面顯示輔助函式 ---
+
+        /**
+         * 在畫面上顯示使用者的訊息
+         * @param {string} message - 使用者輸入的文字
+         */
+        function displayUserMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', 'user-message');
+            messageElement.textContent = message;
+            chatWindow.appendChild(messageElement);
+            scrollToBottom();
+        }
+
+        /**
+         * 在畫面上顯示 AI 的訊息
+         * @param {string} message - AI 回傳的文字
+         */
+        function displayAIMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', 'ai-message');
+            messageElement.textContent = message;
+            chatWindow.appendChild(messageElement);
+            scrollToBottom();
+        }
+        
+        /**
+         * 顯示讀取中... 的動畫效果
+         */
+        function displayLoadingIndicator() {
+            const loadingElement = document.createElement('div');
+            loadingElement.id = 'loading-indicator';
+            loadingElement.classList.add('message', 'ai-message');
+            loadingElement.innerHTML = `
+                <div class="loading-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            `;
+            chatWindow.appendChild(loadingElement);
+            scrollToBottom();
+        }
+        
+        /**
+         * 移除讀取中的動畫效果
+         */
+        function removeLoadingIndicator() {
+            const loadingElement = document.getElementById('loading-indicator');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+        }
+
+        /**
+         * 自動將聊天視窗捲動到底部
+         */
+        function scrollToBottom() {
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+    </script>
+</body>
+</html>
