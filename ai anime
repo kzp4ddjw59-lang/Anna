@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 文字轉動畫工具 by World-Class Programmer</title>
+    <style>
+        /* --- 全局樣式 --- */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-color: #f8f9fa;
+            --card-background: #ffffff;
+            --text-color: #212529;
+            --border-color: #dee2e6;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* --- 主容器樣式 --- */
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background-color: var(--card-background);
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            box-sizing: border-box;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+            .container {
+                padding: 1.5rem;
+            }
+        }
+
+        /* --- 標題和描述 --- */
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        p {
+            color: var(--secondary-color);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        /* --- 輸入框 --- */
+        .story-textarea {
+            width: 100%;
+            height: 150px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: var(--font-family);
+            resize: vertical;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .story-textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+        }
+
+        /* --- 按鈕 --- */
+        .generate-button {
+            background-image: linear-gradient(45deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1.5rem;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(0, 123, 255, 0.2);
+        }
+
+        .generate-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 123, 255, 0.3);
+        }
+
+        .generate-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .generate-button:disabled {
+            background-image: none;
+            background-color: #cccccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* --- 結果展示區 --- */
+        #result-area {
+            margin-top: 2rem;
+            min-height: 100px; /* 預留空間，避免生成時頁面跳動 */
+        }
+
+        h2 {
+            color: var(--secondary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+        }
+
+        #video-container video {
+            width: 100%;
+            max-width: 512px;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            background-color: #000;
+        }
+
+        /* --- 加載動畫 --- */
+        .loader {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid var(--primary-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* --- 錯誤訊息 --- */
+        #error-message {
+            color: var(--error-color);
+            margin-top: 1rem;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>AI 文字轉動畫工具</h1>
+        <p>請在下方的文字框中輸入您想呈現的故事、場景或概念，AI 將為您生成一段獨一無二的動畫短片。</p>
+
+        <form id="animation-form">
+            <textarea id="story-input" class="story-textarea" placeholder="例如：一個太空人在火星上發現發光的外星植物，他驚訝地靠近觀察..."></textarea>
+            <button type="submit" id="generate-btn" class="generate-button">生成動畫</button>
+        </form>
+
+        <div id="result-area">
+            <!-- 動畫結果將會顯示在這裡 -->
+        </div>
+
+        <div id="error-message">
+            <!-- 錯誤訊息將會顯示在這裡 -->
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- API 配置信息 ---
+            const API_URL = 'https://text.pollinations.ai/openai';
+            const MODEL_NAME = 'openai-large';
+            
+            // !! 安全性警告 !!
+            // 將 API 金鑰直接寫在前端是非常不安全的做法，任何人都可以在瀏覽器中看到它。
+            // 在正式產品中，請務必將金鑰存放在後端伺服器。
+            // 此次是根據您的要求，將其直接放入。
+            const API_KEY = 'x91CFnnF3QlHb2OT';
+
+            // --- 獲取頁面元素 ---
+            const animationForm = document.getElementById('animation-form');
+            const storyInput = document.getElementById('story-input');
+            const generateBtn = document.getElementById('generate-btn');
+            const resultArea = document.getElementById('result-area');
+            const errorMessage = document.getElementById('error-message');
+
+            // --- 監聽表單提交事件 ---
+            animationForm.addEventListener('submit', (event) => {
+                event.preventDefault(); // 防止頁面重新加載
+                generateAnimation();
+            });
+
+            async function generateAnimation() {
+                const story = storyInput.value.trim();
+
+                // --- 1. 輸入驗證 ---
+                if (!story) {
+                    showError('請先輸入您的故事內容！');
+                    return;
+                }
+
+                // --- 2. 準備 UI ---
+                clearResults();
+                toggleLoading(true);
+
+                try {
+                    // --- 3. 構造 API 請求 URL ---
+                    // 使用 encodeURIComponent 確保特殊字符（如空格、中文）被正確編碼
+                    const encodedPrompt = encodeURIComponent(story);
+                    // 加入 seed 參數，讓每次結果都不同
+                    const seed = Math.floor(Math.random() * 1000000);
+                    const fullUrl = `${API_URL}?prompt=${encodedPrompt}&model=${MODEL_NAME}&key=${API_KEY}&seed=${seed}`;
+                    
+                    // --- 4. 創建並顯示影片 ---
+                    displayVideo(fullUrl);
+
+                } catch (error) {
+                    console.error('生成過程中發生錯誤:', error);
+                    showError('生成失敗，請稍後再試。');
+                    toggleLoading(false);
+                }
+            }
+
+            function displayVideo(videoUrl) {
+                // 創建結果標題
+                const resultTitle = document.createElement('h2');
+                resultTitle.textContent = '生成結果預覽';
+                resultArea.appendChild(resultTitle);
+                
+                // 創建影片容器
+                const videoContainer = document.createElement('div');
+                videoContainer.id = 'video-container';
+                
+                // 創建影片元素
+                const videoElement = document.createElement('video');
+                videoElement.src = videoUrl;
+                videoElement.controls = true; // 顯示播放控制器
+                videoElement.autoplay = true; // 自動播放
+                videoElement.muted = true;    // 自動播放通常需要靜音
+                videoElement.loop = true;     // 循環播放
+                videoElement.playsInline = true; // 在移動設備上內聯播放
+
+                // 當影片數據加載完成後，隱藏加載動畫
+                videoElement.addEventListener('loadeddata', () => {
+                    toggleLoading(false);
+                });
+
+                // 如果影片加載失敗（例如 API 返回錯誤）
+                videoElement.addEventListener('error', () => {
+                    showError('無法載入動畫。可能是 API 服務暫時不穩定或輸入的內容不受支援。');
+                    toggleLoading(false);
+                    resultArea.innerHTML = ''; // 清空結果區
+                });
+
+                videoContainer.appendChild(videoElement);
+                resultArea.appendChild(videoContainer);
+            }
+
+            function toggleLoading(isLoading) {
+                if (isLoading) {
+                    generateBtn.disabled = true;
+                    generateBtn.textContent = '生成中...';
+                    // 插入加載動畫
+                    const loader = document.createElement('div');
+                    loader.className = 'loader';
+                    resultArea.appendChild(loader);
+                } else {
+                    generateBtn.disabled = false;
+                    generateBtn.textContent = '生成動畫';
+                    // 移除加載動畫
+                    const loader = resultArea.querySelector('.loader');
+                    if (loader) {
+                        loader.remove();
+                    }
+                }
+            }
+            
+            function clearResults() {
+                resultArea.innerHTML = '';
+                errorMessage.textContent = '';
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message;
+            }
+        });
+    </script>
+</body>
+</html>
